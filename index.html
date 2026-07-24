@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a56db">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="English">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<title>英语学习工作台</title>
+<style>
+:root{
+  --primary:#1a56db; --primary-dark:#0f3a9e; --primary-light:#e8effe;
+  --bg:#f5f6f8; --card:#ffffff; --text:#1f2937; --text-sub:#6b7280;
+  --border:#e5e7eb; --success:#16a34a; --danger:#dc2626; --warn:#f59e0b;
+  --radius:16px; --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --safe-top:env(safe-area-inset-top); --safe-bottom:env(safe-area-inset-bottom);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1115;--card:#1a1d24;--text:#e5e7eb;--text-sub:#9ca3af;--border:#2d3139;--primary-light:#1e2638;}
+  body{color-scheme:dark;}
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.5;
+  padding-top:var(--safe-top);padding-bottom:calc(56px + var(--safe-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:680px;margin:0 auto;min-height:100%;}
+header.topbar{
+  position:sticky;top:0;z-index:20;background:var(--card);
+  border-bottom:1px solid var(--border);padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+header.topbar h1{font-size:18px;font-weight:700;}
+header.topbar .sub{font-size:12px;color:var(--text-sub);margin-top:2px;}
+.icon-btn{background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:6px;border-radius:8px;}
+.icon-btn:active{background:var(--primary-light);}
+.page{display:none;padding:16px;}
+.page.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+/* bottom tab */
+nav.tabs{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;
+  background:var(--card);border-top:1px solid var(--border);
+  display:flex;padding-bottom:var(--safe-bottom);
+}
+nav.tabs button{
+  flex:1;background:none;border:none;padding:8px 0 6px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:var(--text-sub);font-size:11px;cursor:pointer;
+}
+nav.tabs button .ti{font-size:20px;line-height:1;}
+nav.tabs button.active{color:var(--primary);}
+
+/* card */
+.card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px;}
+.section-title{font-size:14px;font-weight:600;color:var(--text-sub);margin:4px 2px 10px;letter-spacing:.3px;}
+
+/* dashboard */
+.greet{font-size:22px;font-weight:700;margin-bottom:4px;}
+.streak{display:inline-flex;align-items:center;gap:4px;background:var(--primary-light);color:var(--primary);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-top:6px;}
+.rings{display:flex;justify-content:space-around;margin:10px 0 6px;}
+.ring{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.ring svg{width:64px;height:64px;}
+.ring .lbl{font-size:11px;color:var(--text-sub);}
+.ring .val{font-size:12px;font-weight:600;}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.quick a{display:block;text-decoration:none;color:var(--text);background:var(--card);border-radius:12px;padding:14px;box-shadow:var(--shadow);}
+.quick a .qi{font-size:24px;}
+.quick a .qt{font-size:14px;font-weight:600;margin-top:6px;}
+.quick a .qd{font-size:11px;color:var(--text-sub);margin-top:2px;}
+
+/* word card */
+.flip{perspective:1200px;height:280px;cursor:pointer;}
+.flip-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d;}
+.flip.flipped .flip-inner{transform:rotateY(180deg);}
+.flip-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--card);box-shadow:var(--shadow);}
+.flip-back{transform:rotateY(180deg);}
+.flip .w-word{font-size:32px;font-weight:700;}
+.flip .w-ph{color:var(--text-sub);font-size:15px;margin-top:6px;}
+.flip .w-pos{font-size:12px;color:var(--primary);margin-top:8px;background:var(--primary-light);padding:2px 10px;border-radius:999px;}
+.flip .w-mean{font-size:18px;font-weight:600;margin-bottom:10px;}
+.flip .w-ex{font-size:14px;color:var(--text-sub);text-align:center;font-style:italic;margin-top:8px;}
+.flip .w-excn{font-size:13px;color:var(--text-sub);text-align:center;margin-top:6px;}
+.flip .tap-hint{position:absolute;bottom:12px;font-size:11px;color:var(--text-sub);opacity:.7;}
+.w-nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+.w-nav .star{font-size:22px;cursor:pointer;}
+.w-nav .star.on{color:var(--warn);}
+.w-pager{display:flex;gap:6px;align-items:center;}
+.w-pager button{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:16px;cursor:pointer;}
+.w-pager .idx{font-size:12px;color:var(--text-sub);min-width:50px;text-align:center;}
+.seg{display:flex;background:var(--border);border-radius:10px;padding:3px;margin-bottom:14px;}
+.seg button{flex:1;border:none;background:none;padding:7px;font-size:13px;color:var(--text-sub);border-radius:8px;cursor:pointer;}
+.seg button.active{background:var(--card);color:var(--primary);font-weight:600;}
+
+/* spell test */
+.spell-q{font-size:16px;color:var(--text);margin-bottom:10px;}
+.spell-q .pos{color:var(--primary);font-size:12px;margin-right:6px;}
+.spell-input{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:18px;background:var(--card);color:var(--text);}
+.spell-input:focus{outline:none;border-color:var(--primary);}
+.spell-fb{margin-top:10px;font-size:14px;min-height:20px;}
+.spell-fb.ok{color:var(--success);}
+.spell-fb.no{color:var(--danger);}
+.spell-ex{font-size:13px;color:var(--text-sub);margin-top:8px;font-style:italic;}
+
+/* sentence */
+.sen-en{font-size:19px;font-weight:600;line-height:1.5;margin-bottom:12px;}
+.sen-cn{font-size:15px;color:var(--text-sub);line-height:1.6;margin-bottom:14px;}
+.grammar-box{background:var(--primary-light);border-left:3px solid var(--primary);padding:12px 14px;border-radius:8px;font-size:13px;color:var(--text);}
+.grammar-box b{color:var(--primary);}
+
+/* speaking */
+.speak-sel{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.speak-sel button{padding:6px 12px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;font-size:12px;cursor:pointer;}
+.speak-sel button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.rate-sel{display:flex;gap:6px;align-items:center;margin-bottom:14px;font-size:13px;}
+.rate-sel button{padding:4px 10px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;cursor:pointer;font-size:12px;}
+.rate-sel button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.dict-area{margin-top:14px;}
+.dict-area textarea{width:100%;min-height:80px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:14px;resize:none;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;cursor:pointer;}
+.btn:active{opacity:.85;}
+.btn.outline{background:var(--card);color:var(--primary);border:1px solid var(--primary);}
+.btn.ghost{background:var(--primary-light);color:var(--primary);}
+.btn:disabled{opacity:.5;}
+.score-box{text-align:center;margin-top:16px;}
+.score-num{font-size:48px;font-weight:800;}
+.score-num.high{color:var(--success);}
+.score-num.mid{color:var(--warn);}
+.score-num.low{color:var(--danger);}
+.rec-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--danger);margin-right:6px;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* reading */
+.read-tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;}
+.read-tabs button{flex-shrink:0;padding:8px 14px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap;}
+.read-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.read-p{font-size:15px;line-height:1.8;margin-bottom:10px;}
+.read-p .vw{color:var(--primary);text-decoration:underline dotted;cursor:pointer;}
+.read-cn{font-size:13px;color:var(--text-sub);line-height:1.7;margin-bottom:14px;}
+.quiz-q{font-size:14px;font-weight:600;margin:14px 0 8px;}
+.quiz-opt{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;cursor:pointer;font-size:14px;}
+.quiz-opt:hover{border-color:var(--primary);}
+.quiz-opt.correct{background:rgba(22,163,74,.12);border-color:var(--success);color:var(--success);}
+.quiz-opt.wrong{background:rgba(220,38,38,.1);border-color:var(--danger);color:var(--danger);}
+
+/* settings modal */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none;align-items:flex-end;justify-content:center;}
+.modal-mask.show{display:flex;}
+.modal{background:var(--card);width:100%;max-width:680px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + var(--safe-bottom));}
+.modal h3{font-size:16px;margin-bottom:16px;text-align:center;}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);}
+.set-row:last-child{border:none;}
+.set-row label{font-size:14px;}
+.set-row select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-size:14px;}
+.switch{position:relative;width:44px;height:26px;}
+.switch input{display:none;}
+.switch span{position:absolute;inset:0;background:var(--border);border-radius:999px;transition:.2s;}
+.switch span::before{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;}
+.switch input:checked+span{background:var(--primary);}
+.switch input:checked+span::before{transform:translateX(18px);}
+
+/* toast */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;z-index:60;opacity:0;transition:.3s;pointer-events:none;}
+.toast.show{opacity:1;}
+
+.empty{text-align:center;color:var(--text-sub);font-size:14px;padding:40px 0;}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;background:var(--primary-light);color:var(--primary);margin-right:4px;}
+.muted{color:var(--text-sub);}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1 id="pageTitle">英语学习工作台</h1>
+      <div class="sub" id="pageSub">商务英语 · 每日进步</div>
+    </div>
+    <button class="icon-btn" id="setBtn" aria-label="设置">⚙</button>
+  </header>
+
+  <main>
+    <!-- 首页 -->
+    <section class="page active" id="page-home">
+      <div class="greet" id="greet">你好</div>
+      <div class="muted" id="greetSub"></div>
+      <div class="streak" id="streak">🔥 连续 0 天</div>
+
+      <div class="card">
+        <div class="section-title">今日学习进度</div>
+        <div class="rings" id="rings"></div>
+      </div>
+
+      <div class="section-title">快捷入口</div>
+      <div class="quick">
+        <a data-go="words"><div class="qi">📘</div><div class="qt">记单词</div><div class="qd">翻卡·拼写测试</div></a>
+        <a data-go="sentences"><div class="qi">💬</div><div class="qt">每日句子</div><div class="qd">句型·语法点</div></a>
+        <a data-go="speaking"><div class="qi">🎤</div><div class="qt">口语练习</div><div class="qd">跟读·听力</div></a>
+        <a data-go="reading"><div class="qi">📖</div><div class="qt">阅读理解</div><div class="qd">短文·选择题</div></a>
+      </div>
+
+      <div class="card">
+        <div class="section-title">今日金句</div>
+        <div class="sen-en" id="homeQuote"></div>
+        <div class="sen-cn" id="homeQuoteCn"></div>
+        <button class="btn ghost" id="homePlay">🔊 朗读</button>
+      </div>
+    </section>
+
+    <!-- 单词 -->
+    <section class="page" id="page-words">
+      <div class="seg">
+        <button class="active" data-wtab="card">记忆卡片</button>
+        <button data-wtab="spell">拼写测试</button>
+        <button data-wtab="starred">生词本</button>
+      </div>
+      <div id="wtab-card">
+        <div class="flip" id="flipCard">
+          <div class="flip-face">
+            <div class="w-word" id="cwWord"></div>
+            <div class="w-ph" id="cwPh"></div>
+            <div class="w-pos" id="cwPos"></div>
+            <div class="tap-hint">点击翻面看释义</div>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="w-mean" id="cwMean"></div>
+            <div class="w-ex" id="cwEx"></div>
+            <div class="w-excn" id="cwExCn"></div>
+            <button class="btn ghost" style="margin-top:12px;" id="cwPlay">🔊 朗读</button>
+            <div class="tap-hint">点击翻回</div>
+          </div>
+        </div>
+        <div class="w-nav">
+          <span class="star" id="cwStar">☆</span>
+          <div class="w-pager">
+            <button id="cwPrev">‹</button>
+            <span class="idx" id="cwIdx"></span>
+            <button id="cwNext">›</button>
+          </div>
+        </div>
+      </div>
+      <div id="wtab-spell" style="display:none;">
+        <div class="card">
+          <div class="spell-q"><span class="pos" id="spPos"></span><span id="spMean"></span></div>
+          <input class="spell-input" id="spInput" placeholder="输入英文单词" autocomplete="off" autocapitalize="off">
+          <div class="spell-fb" id="spFb"></div>
+          <div class="spell-ex" id="spEx" style="display:none;"></div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="spSubmit">提交</button>
+            <button class="btn outline" id="spHint">提示</button>
+            <button class="btn ghost" id="spNext">下一个 →</button>
+          </div>
+          <div class="muted" style="margin-top:10px;font-size:12px;">得分：<span id="spScore">0</span> / <span id="spTotal">0</span></div>
+        </div>
+      </div>
+      <div id="wtab-starred" style="display:none;">
+        <div class="card" id="starredList"></div>
+      </div>
+    </section>
+
+    <!-- 句子 -->
+    <section class="page" id="page-sentences">
+      <div class="card">
+        <div class="tag" id="senCat"></div>
+        <div class="sen-en" id="senEn"></div>
+        <div class="sen-cn" id="senCn"></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+          <button class="btn ghost" id="senPlay">🔊 朗读</button>
+          <button class="btn outline" id="senGoSpeak">🎤 跟读练习</button>
+        </div>
+        <div class="grammar-box" id="senGrammar"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button class="icon-btn" id="senPrev">‹ 前一天</button>
+        <span class="muted" id="senDate"></span>
+        <button class="icon-btn" id="senNext">后一天 ›</button>
+      </div>
+    </section>
+
+    <!-- 口语 -->
+    <section class="page" id="page-speaking">
+      <div class="section-title">选择练习内容</div>
+      <div class="speak-sel" id="speakSel"></div>
+      <div class="card">
+        <div class="sen-en" id="spkEn"></div>
+        <div class="sen-cn muted" id="spkCn"></div>
+        <div class="rate-sel">语速：
+          <button data-rate="0.75">0.75x</button>
+          <button data-rate="1" class="active">1x</button>
+          <button data-rate="1.25">1.25x</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn ghost" id="spkPlay">🔊 听原音</button>
+          <button class="btn" id="spkRec"><span id="spkRecTxt">🎤 开始跟读</span></button>
+        </div>
+        <div id="spkRecogNote" class="muted" style="font-size:12px;display:none;"></div>
+        <div class="score-box" id="spkScoreBox" style="display:none;">
+          <div class="score-num" id="spkScoreNum"></div>
+          <div class="muted" id="spkScoreTxt"></div>
+          <div class="muted" id="spkHeard" style="margin-top:8px;font-size:13px;"></div>
+        </div>
+      </div>
+      <div class="section-title">听写练习</div>
+      <div class="card">
+        <button class="btn ghost" id="dictPlay">🔊 播放句子</button>
+        <div class="dict-area">
+          <textarea id="dictInput" placeholder="听到的内容写下来..."></textarea>
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn" id="dictCheck">核对</button>
+            <button class="btn outline" id="dictShow">显示原文</button>
+          </div>
+          <div class="spell-fb" id="dictFb" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 阅读 -->
+    <section class="page" id="page-reading">
+      <div class="read-tabs" id="readTabs"></div>
+      <div class="card">
+        <div class="section-title" id="readTitle"></div>
+        <div id="readBody"></div>
+        <div style="margin:10px 0;display:flex;gap:8px;">
+          <button class="btn ghost" id="readPlay">🔊 朗读</button>
+          <button class="btn outline" id="readToggleCn">显示中文</button>
+        </div>
+        <div id="readCn" style="display:none;"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">理解测试</div>
+        <div id="readQuiz"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="active" data-page="home"><span class="ti">🏠</span>首页</button>
+    <button data-page="words"><span class="ti">📘</span>单词</button>
+    <button data-page="sentences"><span class="ti">💬</span>句子</button>
+    <button data-page="speaking"><span class="ti">🎤</span>口语</button>
+    <button data-page="reading"><span class="ti">📖</span>阅读</button>
+  </nav>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-mask" id="setModal">
+  <div class="modal">
+    <h3>设置</h3>
+    <div class="set-row">
+      <label>朗读口音</label>
+      <select id="setVoice"><option value="en-US">美式 en-US</option><option value="en-GB">英式 en-GB</option></select>
+    </div>
+    <div class="set-row">
+      <label>深色模式</label>
+      <label class="switch"><input type="checkbox" id="setDark"><span></span></label>
+    </div>
+    <div class="set-row">
+      <label>清空学习记录</label>
+      <button class="btn outline" id="setClear" style="padding:6px 12px;font-size:12px;">清除</button>
+    </div>
+    <div class="set-row">
+      <label>关于</label>
+      <span class="muted" style="font-size:12px;">英语学习工作台 v1.0</span>
+    </div>
+    <button class="btn" style="width:100%;margin-top:16px;" id="setClose">关闭</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据：商务词库 ============ */
+const WORDS=[
+{word:"agenda",phonetic:"/əˈdʒendə/",pos:"n.",meaning:"议程；待办事项",example:"Let's go over the agenda for today's meeting.",exampleCn:"我们来过一下今天会议的议程。"},
+{word:"proposal",phonetic:"/prəˈpəʊzl/",pos:"n.",meaning:"提案；建议",example:"We need to submit the proposal by Friday.",exampleCn:"我们需要在周五前提交提案。"},
+{word:"negotiate",phonetic:"/nɪˈɡəʊʃieɪt/",pos:"v.",meaning:"谈判；协商",example:"We are willing to negotiate the terms of the contract.",exampleCn:"我们愿意协商合同条款。"},
+{word:"deadline",phonetic:"/ˈdedlaɪn/",pos:"n.",meaning:"截止日期",example:"The deadline for this project is next Monday.",exampleCn:"这个项目的截止日期是下周一。"},
+{word:"revenue",phonetic:"/ˈrevənjuː/",pos:"n.",meaning:"收入；营收",example:"Our revenue increased by 15% this quarter.",exampleCn:"本季度营收增长了15%。"},
+{word:"budget",phonetic:"/ˈbʌdʒɪt/",pos:"n.",meaning:"预算",example:"The project is within budget.",exampleCn:"项目在预算范围内。"},
+{word:"client",phonetic:"/ˈklaɪənt/",pos:"n.",meaning:"客户",example:"Our client expects a response within 24 hours.",exampleCn:"我们的客户期望24小时内得到回复。"},
+{word:"strategy",phonetic:"/ˈstrætədʒi/",pos:"n.",meaning:"策略；战略",example:"We need to adjust our marketing strategy.",exampleCn:"我们需要调整营销策略。"},
+{word:"invoice",phonetic:"/ˈɪnvɔɪs/",pos:"n.",meaning:"发票",example:"Please send the invoice to the finance department.",exampleCn:"请把发票发给财务部。"},
+{word:"contract",phonetic:"/ˈkɒntrækt/",pos:"n.",meaning:"合同",example:"Both parties signed the contract yesterday.",exampleCn:"双方昨天签署了合同。"},
+{word:"submit",phonetic:"/səbˈmɪt/",pos:"v.",meaning:"提交",example:"Please submit your report by email.",exampleCn:"请通过邮件提交报告。"},
+{word:"approve",phonetic:"/əˈpruːv/",pos:"v.",meaning:"批准；同意",example:"The manager approved the budget increase.",exampleCn:"经理批准了预算增加。"},
+{word:"schedule",phonetic:"/ˈʃedjuːl/",pos:"n./v.",meaning:"日程；安排",example:"Let's schedule a call for tomorrow morning.",exampleCn:"我们安排明早通个电话吧。"},
+{word:"colleague",phonetic:"/ˈkɒliːɡ/",pos:"n.",meaning:"同事",example:"My colleague will join the meeting remotely.",exampleCn:"我的同事将远程参加会议。"},
+{word:"efficiency",phonetic:"/ɪˈfɪʃnsi/",pos:"n.",meaning:"效率",example:"Automation can improve our efficiency.",exampleCn:"自动化能提高我们的效率。"},
+{word:"forecast",phonetic:"/ˈfɔːkɑːst/",pos:"n./v.",meaning:"预测",example:"The sales forecast looks promising.",exampleCn:"销售预测看起来很乐观。"},
+{word:"launch",phonetic:"/lɔːntʃ/",pos:"v./n.",meaning:"发布；推出",example:"We plan to launch the new product in June.",exampleCn:"我们计划六月推出新产品。"},
+{word:"objective",phonetic:"/əbˈdʒektɪv/",pos:"n.",meaning:"目标",example:"Our main objective is to increase market share.",exampleCn:"我们的主要目标是提高市场份额。"},
+{word:"presentation",phonetic:"/ˌpreznˈteɪʃn/",pos:"n.",meaning:"演示；汇报",example:"Her presentation was very convincing.",exampleCn:"她的汇报很有说服力。"},
+{word:"quarter",phonetic:"/ˈkwɔːtə/",pos:"n.",meaning:"季度",example:"Profits rose in the third quarter.",exampleCn:"第三季度利润上升了。"},
+{word:"stakeholder",phonetic:"/ˈsteɪkhəʊldə/",pos:"n.",meaning:"利益相关者",example:"We must inform all stakeholders of the change.",exampleCn:"我们必须通知所有利益相关者这一变更。"},
+{word:"compromise",phonetic:"/ˈkɒmprəmaɪz/",pos:"n./v.",meaning:"妥协",example:"We reached a compromise on the price.",exampleCn:"我们在价格上达成了妥协。"},
+{word:"evaluate",phonetic:"/ɪˈvæljueɪt/",pos:"v.",meaning:"评估",example:"We need to evaluate the risks before proceeding.",exampleCn:"我们需要在继续前评估风险。"},
+{word:"implement",phonetic:"/ˈɪmplɪment/",pos:"v.",meaning:"实施；执行",example:"The new policy will be implemented next month.",exampleCn:"新政策下个月实施。"},
+{word:"efficient",phonetic:"/ɪˈfɪʃnt/",pos:"adj.",meaning:"高效的",example:"This is a more efficient way to process orders.",exampleCn:"这是处理订单更高效的方式。"},
+{word:"profitable",phonetic:"/ˈprɒfɪtəbl/",pos:"adj.",meaning:"盈利的",example:"The division has become highly profitable.",exampleCn:"该部门已变得高度盈利。"},
+{word:"competitive",phonetic:"/kəmˈpetətɪv/",pos:"adj.",meaning:"有竞争力的",example:"Our prices are very competitive.",exampleCn:"我们的价格很有竞争力。"},
+{word:"innovative",phonetic:"/ˈɪnəvətɪv/",pos:"adj.",meaning:"创新的",example:"We need an innovative approach to this problem.",exampleCn:"我们需要一个创新的方法来解决这个问题。"},
+{word:"deadline",phonetic:"/ˈdedlaɪn/",pos:"n.",meaning:"截止时间",example:"We met the deadline successfully.",exampleCn:"我们成功赶上了截止时间。"},
+{word:"milestone",phonetic:"/ˈmaɪlstəʊn/",pos:"n.",meaning:"里程碑",example:"Reaching 1 million users was a major milestone.",exampleCn:"达到100万用户是一个重大里程碑。"},
+{word:"outcome",phonetic:"/ˈaʊtkʌm/",pos:"n.",meaning:"结果",example:"We are satisfied with the outcome of the negotiation.",exampleCn:"我们对谈判结果感到满意。"},
+{word:"supplier",phonetic:"/səˈplaɪə/",pos:"n.",meaning:"供应商",example:"Our supplier delivers on time every week.",exampleCn:"我们的供应商每周准时交货。"},
+{word:"workflow",phonetic:"/ˈwɜːkfləʊ/",pos:"n.",meaning:"工作流程",example:"We optimized the workflow to save time.",exampleCn:"我们优化了工作流程以节省时间。"},
+{word:"brief",phonetic:"/briːf/",pos:"v./adj.",meaning:"简要汇报；简短的",example:"Please brief me on the current situation.",exampleCn:"请向我简要介绍当前情况。"},
+{word:"clarify",phonetic:"/ˈklærəfaɪ/",pos:"v.",meaning:"澄清",example:"Could you clarify what you mean by that?",exampleCn:"你能澄清一下那是什么意思吗？"},
+{word:"confirm",phonetic:"/kənˈfɜːm/",pos:"v.",meaning:"确认",example:"I'd like to confirm our appointment for Tuesday.",exampleCn:"我想确认我们周二的预约。"},
+{word:"coordinate",phonetic:"/kəʊˈɔːdɪneɪt/",pos:"v.",meaning:"协调",example:"She coordinates all the marketing activities.",exampleCn:"她协调所有营销活动。"},
+{word:"delegate",phonetic:"/ˈdelɪɡeɪt/",pos:"v.",meaning:"授权；委派",example:"Good managers delegate tasks effectively.",exampleCn:"优秀的经理能有效地委派任务。"},
+{word:"endorse",phonetic:"/ɪnˈdɔːs/",pos:"v.",meaning:"认可；背书",example:"The board endorsed the new strategy.",exampleCn:"董事会认可了新战略。"},
+{word:"facilitate",phonetic:"/fəˈsɪlɪteɪt/",pos:"v.",meaning:"促进；便利",example:"Technology facilitates remote work.",exampleCn:"技术促进了远程工作。"},
+{word:"highlight",phonetic:"/ˈhaɪlaɪt/",pos:"v.",meaning:"强调",example:"Let me highlight the key points of the report.",exampleCn:"让我强调报告的要点。"},
+{word:"incorporate",phonetic:"/ɪnˈkɔːpəreɪt/",pos:"v.",meaning:"纳入；包含",example:"We will incorporate your feedback into the plan.",exampleCn:"我们会把你的反馈纳入计划。"},
+{word:"leverage",phonetic:"/ˈliːvərɪdʒ/",pos:"v.",meaning:"利用",example:"We should leverage our existing resources.",exampleCn:"我们应该利用现有资源。"},
+{word:"streamline",phonetic:"/ˈstriːmlaɪn/",pos:"v.",meaning:"精简",example:"We streamlined the approval process.",exampleCn:"我们精简了审批流程。"},
+{word:"synergy",phonetic:"/ˈsɪnədʒi/",pos:"n.",meaning:"协同效应",example:"The merger created strong synergy.",exampleCn:"合并创造了强大的协同效应。"},
+{word:"terminate",phonetic:"/ˈtɜːmɪneɪt/",pos:"v.",meaning:"终止",example:"Either party may terminate the agreement with notice.",exampleCn:"任何一方可提前通知终止协议。"},
+{word:"upsell",phonetic:"/ˈʌpsel/",pos:"v.",meaning:"向上销售",example:"Train staff to upsell premium services.",exampleCn:"培训员工向上销售高端服务。"},
+{word:"vendor",phonetic:"/ˈvendə/",pos:"n.",meaning:"卖方；供应商",example:"We work with multiple vendors.",exampleCn:"我们与多个供应商合作。"},
+{word:"waive",phonetic:"/weɪv/",pos:"v.",meaning:"放弃；免除",example:"The bank waived the late fee.",exampleCn:"银行免除了滞纳金。"},
+{word:"yield",phonetic:"/jiːld/",pos:"n./v.",meaning:"收益；产生",example:"The investment yields 8% annually.",exampleCn:"该投资年收益8%。"},
+{word:"acquire",phonetic:"/əˈkwaɪə/",pos:"v.",meaning:"收购；获得",example:"The company acquired two startups last year.",exampleCn:"公司去年收购了两家初创企业。"},
+{word:"merger",phonetic:"/ˈmɜːdʒə/",pos:"n.",meaning:"合并",example:"The merger will be completed in Q4.",exampleCn:"合并将在第四季度完成。"},
+{word:"patent",phonetic:"/ˈpeɪtnt/",pos:"n.",meaning:"专利",example:"They filed a patent for the new technology.",exampleCn:"他们为新技术申请了专利。"},
+{word:"compliance",phonetic:"/kəmˈplaɪəns/",pos:"n.",meaning:"合规",example:"All staff must complete compliance training.",exampleCn:"所有员工必须完成合规培训。"},
+{word:"liability",phonetic:"/ˌlaɪəˈbɪləti/",pos:"n.",meaning:"负债；责任",example:"The company's liabilities exceeded its assets.",exampleCn:"公司负债超过了资产。"},
+{word:"audit",phonetic:"/ˈɔːdɪt/",pos:"n./v.",meaning:"审计",example:"The annual audit will start next week.",exampleCn:"年度审计下周开始。"},
+{word:"logistics",phonetic:"/ləˈdʒɪstɪks/",pos:"n.",meaning:"物流",example:"Our logistics team handles global shipping.",exampleCn:"我们的物流团队处理全球运输。"},
+{word:"procurement",phonetic:"/prəˈkjuːmənt/",pos:"n.",meaning:"采购",example:"The procurement process takes two weeks.",exampleCn:"采购流程需要两周。"},
+{word:"benchmark",phonetic:"/ˈbentʃmɑːk/",pos:"n./v.",meaning:"基准；对标",example:"We benchmark our performance against industry leaders.",exampleCn:"我们以行业领导者为基准对标绩效。"},
+{word:"scalable",phonetic:"/ˈskeɪləbl/",pos:"adj.",meaning:"可扩展的",example:"The solution is scalable to thousands of users.",exampleCn:"该解决方案可扩展至数千用户。"},
+{word:"turnover",phonetic:"/ˈtɜːnəʊvə/",pos:"n.",meaning:"营业额；人员流动",example:"Staff turnover has decreased this year.",exampleCn:"今年员工流动率下降了。"}
+];
+
+/* ============ 数据：商务句库 ============ */
+const SENTENCES=[
+{cat:"会议开场",en:"Let's get started. We have a lot to cover today.",cn:"我们开始吧。今天要讨论的内容很多。",grammar:"<b>Let's get started</b> 是会议开场常用语，比 'Let's begin' 更口语化。<b>have a lot to cover</b> 中 cover 表示\"涉及、讨论\"。"},
+{cat:"表达观点",en:"From my perspective, this approach would be more cost-effective.",cn:"从我的角度看，这个方案更具成本效益。",grammar:"<b>From my perspective</b> 委婉表达个人观点。<b>cost-effective</b> 是商务高频词，意为\"性价比高的\"。"},
+{cat:"委婉拒绝",en:"I appreciate the offer, but I'm afraid I won't be able to commit at this time.",cn:"感谢您的提议，但恐怕目前我无法承诺。",grammar:"<b>I'm afraid</b> 用于委婉拒绝。<b>commit</b> 在商务语境指\"作出承诺\"，比 promise 更正式。"},
+{cat:"总结会议",en:"To summarize, we've agreed on the timeline and the budget.",cn:"总结一下，我们已就时间线和预算达成一致。",grammar:"<b>To summarize</b> 引导总结。<b>agree on + 事物</b> 表示\"就某事达成一致\"，注意与 agree with（同意某人）区分。"},
+{cat:"邮件请求",en:"I would appreciate it if you could send the report by end of day.",cn:"如果能在今天下班前发送报告，我将不胜感激。",grammar:"<b>I would appreciate it if...</b> 是礼貌请求的经典句式。<b>end of day (EOD)</b> 是商务常见缩写，指当天结束。"},
+{cat:"谈判议价",en:"If you can offer a 10% discount, we'd be willing to sign a one-year contract.",cn:"如果能给10%的折扣，我们愿意签一年合同。",grammar:"条件句 <b>If..., we'd be willing to...</b> 用于谈判中提出交换条件。"},
+{cat:"确认细节",en:"Just to confirm, the delivery date is set for the 15th of next month.",cn:"确认一下，交货日期定为下个月15号。",grammar:"<b>Just to confirm</b> 用于邮件/会议中复核信息，避免误解。"},
+{cat:"表达关注",en:"I'm a bit concerned about the tight deadline.",cn:"我对紧张的截止日期有些担忧。",grammar:"<b>I'm a bit concerned about</b> 委婉表达担忧，比 I worry about 更职业。<b>tight deadline</b> 指\"紧迫的截止日期\"。"},
+{cat:"提供建议",en:"It might be worth considering an alternative supplier.",cn:"或许值得考虑备选供应商。",grammar:"<b>It might be worth considering</b> 是提出建议的委婉句式，worth 后接动名词。"},
+{cat:"跟进进度",en:"Could you give me an update on where we stand with the project?",cn:"能更新一下项目目前的进展吗？",grammar:"<b>where we stand</b> 表示\"我们所处的阶段/位置\"，商务中常用于询问进度。"},
+{cat:"预约会议",en:"I'd like to schedule a brief meeting to discuss the proposal.",cn:"我想安排一个简短会议讨论提案。",grammar:"<b>schedule a meeting</b> 安排会议。<b>brief</b> 强调简短，体现对他人时间的尊重。"},
+{cat:"道歉解释",en:"I apologize for the delay. We ran into some unexpected issues.",cn:"对延误表示歉意。我们遇到了一些意外问题。",grammar:"<b>I apologize for</b> 正式道歉。<b>run into issues</b> 指\"遇到问题\"，比 have problems 更地道。"},
+{cat:"征求意见",en:"What are your thoughts on the new marketing strategy?",cn:"你对新营销策略有什么看法？",grammar:"<b>What are your thoughts on</b> 比 What do you think 更正式，适合商务场合。"},
+{cat:"表达同意",en:"I completely agree. That makes a lot of sense.",cn:"我完全同意。这很有道理。",grammar:"<b>That makes sense</b> 表示\"有道理、合理\"，是商务会议高频肯定表达。"},
+{cat:"提出异议",en:"I see your point, but I think we should look at this from another angle.",cn:"我明白你的观点，但我认为我们应该从另一个角度看。",grammar:"<b>I see your point, but...</b> 先肯定后转折，是职场提异议的标准结构。"},
+{cat:"请求澄清",en:"Could you elaborate on that point a bit more?",cn:"你能就那一点再详细说明一下吗？",grammar:"<b>elaborate on</b> 表示\"详细阐述\"，比 explain more 更专业。"},
+{cat:"分配任务",en:"I'll take care of the research, and Sarah will handle the presentation.",cn:"我来负责调研，Sarah 负责演示。",grammar:"<b>take care of / handle</b> 都表示\"负责\"，可替换使用，避免重复。"},
+{cat:"汇报进展",en:"We're on track to meet the deadline, with 70% of the work completed.",cn:"我们正按计划推进，已完成70%的工作。",grammar:"<b>on track</b> 表示\"按计划进行\"，是项目汇报必备表达。"},
+{cat:"邀请反馈",en:"I'd love to get your feedback before we finalize the document.",cn:"在定稿前我很想听听你的反馈。",grammar:"<b>finalize</b> 指\"最终确定\"，<b>before we finalize</b> 体现协作意识。"},
+{cat:"商务寒暄",en:"I hope you had a productive week. Shall we dive in?",cn:"希望你这一周很充实。我们开始吧？",grammar:"<b>productive</b> 替代 busy，更积极。<b>dive in</b> 口语化表示\"开始干\"。"},
+{cat:"说明原因",en:"The delay was due to a shortage of raw materials.",cn:"延误是由于原材料短缺。",grammar:"<b>due to</b> 表示原因，比 because 更正式，常用于解释问题。"},
+{cat:"强调重点",en:"It's crucial that we deliver on time to maintain client trust.",cn:"准时交付对维持客户信任至关重要。",grammar:"<b>It's crucial that</b> 后接虚拟语气（should+动词原形，should可省）。<b>deliver</b> 此处指\"交付成果\"。"},
+{cat:"提议方案",en:"I suggest we allocate more resources to the marketing team.",cn:"我建议给营销团队分配更多资源。",grammar:"<b>I suggest we (should) + 动词原形</b>，suggest 后从句用虚拟语气。"},
+{cat:"表达感谢",en:"Thank you for your prompt response. It really helps move things forward.",cn:"感谢您的迅速回复，这真的有助于推进工作。",grammar:"<b>prompt response</b> 指\"迅速回复\"。<b>move things forward</b> 推进事情。"},
+{cat:"结束会议",en:"Let's circle back to this issue in our next meeting.",cn:"我们在下次会议再回到这个问题。",grammar:"<b>circle back</b> 是商务常用短语，表示\"稍后再讨论\"，比 discuss later 更地道。"},
+{cat:"风险提示",en:"We need to factor in potential risks before making a decision.",cn:"在做决定前我们需要把潜在风险考虑进去。",grammar:"<b>factor in</b> 动词短语，意为\"把...计入考虑\"。"},
+{cat:"数据说明",en:"The figures indicate a steady growth trend over the past quarter.",cn:"数据显示过去一季度呈稳定增长趋势。",grammar:"<b>figures indicate</b> 比 the data shows 更正式。<b>steady growth</b> 稳定增长。"},
+{cat:"建议行动",en:"I recommend we conduct a thorough review before proceeding.",cn:"我建议在继续之前进行彻底审查。",grammar:"<b>recommend we (should) + 动词原形</b>，虚拟语气。<b>thorough</b> 强调彻底。"},
+{cat:"确认共识",en:"Are we all on the same page regarding the next steps?",cn:"大家对下一步我们达成共识了吗？",grammar:"<b>on the same page</b> 是商务极高频短语，表示\"达成共识、理解一致\"。"},
+{cat:"结束邮件",en:"Please let me know if you need any further clarification.",cn:"如需进一步澄清请告知。",grammar:"<b>further clarification</b> 进一步澄清，是邮件结尾的标准礼貌语。"}
+];
+
+/* ============ 数据：阅读理解 ============ */
+const READINGS=[
+{
+title:"商务邮件：项目进度更新",
+en:"Dear Team,\n\nI'm writing to provide an update on the Phoenix Project. As of this week, we have completed 75% of the development phase and are on track to meet our September deadline. However, we've encountered a slight delay in the testing phase due to a shortage of QA personnel.\n\nTo address this, I've reached out to the HR department to bring in two temporary testers starting next Monday. This should help us catch up without compromising quality.\n\nPlease review the attached timeline and let me know if you have any concerns. I'll schedule a brief check-in meeting for Thursday at 2 PM to discuss our progress.\n\nBest regards,\nAlex",
+cn:"各位团队：\n\n写信更新 Phoenix 项目进展。截至本周，开发阶段已完成75%，按计划9月截止。但测试阶段因 QA 人员短缺略有延误。\n\n为此我已联系 HR 下周一引入两名临时测试员，帮助赶上进度且不影响质量。\n\n请查看附件时间表，如有问题告知。周四下午2点安排简短会议讨论进展。\n\nAlex 敬上",
+quiz:[
+{q:"What is the main purpose of this email?",opts:["To request a meeting","To provide a project update","To complain about delays","To introduce new staff"],a:1},
+{q:"What problem did they encounter?",opts:["Budget overrun","QA personnel shortage","Client complaints","Technical failures"],a:1},
+{q:"What will happen on Thursday at 2 PM?",opts:["A training session","A check-in meeting","A client presentation","A team lunch"],a:1}
+]
+},
+{
+title:"会议纪要：季度回顾",
+en:"The quarterly review meeting was held on July 10th, attended by the executive team and department heads. The CEO opened by highlighting that Q2 revenue exceeded targets by 12%, attributing the success to the new product launch in April.\n\nThe marketing director reported a 30% increase in customer engagement following the social media campaign. However, the operations team raised concerns about supply chain disruptions that could affect Q3 deliveries.\n\nIt was agreed that a contingency plan would be developed by the end of July. The meeting concluded with the CFO presenting the budget forecast for the remainder of the year, which projects steady growth.",
+cn:"季度回顾会议7月10日召开，高管团队和部门负责人出席。CEO 开场强调 Q2 营收超目标12%，归功于4月新产品发布。\n\n营销总监报告社交媒体活动后客户参与度增长30%。但运营团队提出对供应链中断的担忧，可能影响 Q3 交付。\n\n会议同意7月底前制定应急预案。CFO 呈现本年剩余预算预测，预计稳定增长。会议结束。",
+quiz:[
+{q:"By what percentage did Q2 revenue exceed targets?",opts:["10%","12%","30%","15%"],a:1},
+{q:"What concern did the operations team raise?",opts:["Low revenue","Supply chain disruptions","Staff turnover","Budget cuts"],a:1},
+{q:"What will be developed by the end of July?",opts:["A new product","A contingency plan","A marketing campaign","A budget report"],a:1}
+]
+},
+{
+title:"项目汇报：市场拓展计划",
+en:"This report outlines our plan to expand into the Southeast Asian market over the next 12 months. Our research indicates strong demand for our services in Vietnam and Thailand, with combined potential revenue of $5 million annually.\n\nThe strategy involves three phases: market entry in Q1, brand establishment in Q2-Q3, and scaling operations in Q4. We estimate an initial investment of $800,000, which we expect to recover within 18 months.\n\nKey risks include regulatory differences and local competition. To mitigate these, we plan to partner with established local firms and hire regional experts. A detailed risk assessment is attached.",
+cn:"本报告概述未来12个月拓展东南亚市场的计划。调研显示越南和泰国对我们服务需求强劲，年潜在营收合计500万美元。\n\n策略分三阶段：Q1 市场进入，Q2-Q3 品牌建立，Q4 规模化运营。预计初始投资80万美元，18个月内回收。\n\n主要风险包括监管差异和本地竞争。为此计划与本地成熟企业合作并聘请区域专家。附详细风险评估。",
+quiz:[
+{q:"What is the estimated annual potential revenue?",opts:["$800,000","$5 million","$12 million","$3 million"],a:1},
+{q:"How many phases does the strategy involve?",opts:["Two","Three","Four","Five"],a:1},
+{q:"How will they mitigate regulatory risks?",opts:["By hiring regional experts","By reducing investment","By delaying entry","By focusing on one country"],a:0}
+]
+}
+];
+</script>
+<script>
+/* ============ 工具 ============ */
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const store={
+  get:(k,d)=>{try{return JSON.parse(localStorage.getItem('ew_'+k))??d;}catch(e){return d;}},
+  set:(k,v)=>localStorage.setItem('ew_'+k,JSON.stringify(v)),
+};
+let settings=store.get('settings',{voice:'en-US',dark:false});
+let starred=store.get('starred',[]);  // word strings
+let records=store.get('records',{});  // {date:{words,sentence,speaking,reading}}
+let streakDays=store.get('streak',0);
+let lastStudyDate=store.get('lastStudy','');
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+function markActivity(type){
+  const k=todayKey();records[k]=records[k]||{words:false,sentence:false,speaking:false,reading:false};
+  if(!records[k][type]){records[k][type]=true;store.set('records',records);
+    if(lastStudyDate!==k){
+      const y=new Date(Date.now()-86400000).toISOString().slice(0,10);
+      streakDays = (lastStudyDate===y)?streakDays+1:1;
+      lastStudyDate=k;store.set('streak',streakDays);store.set('lastStudy',k);
+    }
+    renderHome();
+  }
+}
+
+/* ============ 语音 ============ */
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices();}
+loadVoices();speechSynthesis.onvoiceschanged=loadVoices;
+function speak(text,rate=1){
+  if(!('speechSynthesis'in window)){toast('浏览器不支持语音');return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=settings.voice;u.rate=rate;
+  const v=voices.find(v=>v.lang===settings.voice)||(voices.find(v=>v.lang.startsWith(settings.voice.slice(0,2))));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+
+/* ============ 页面切换 ============ */
+const titles={home:['英语学习工作台','商务英语 · 每日进步'],words:['记单词','翻卡 · 拼写 · 生词本'],sentences:['每日句子','句型 · 语法点'],speaking:['口语练习','跟读 · 听写'],reading:['阅读理解','短文 · 选择题']};
+function go(page){
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  $('#page-'+page).classList.add('active');
+  $$('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  $('#pageTitle').textContent=titles[page][0];
+  $('#pageSub').textContent=titles[page][1];
+  window.scrollTo(0,0);
+}
+$$('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+$$('.quick a').forEach(a=>a.onclick=()=>go(a.dataset.go));
+
+/* ============ 首页 ============ */
+function ringSVG(pct,label){
+  const r=26,c=2*Math.PI*r,off=c*(1-pct);
+  return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--border)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--primary)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 32 32)"/><text x="32" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">${pct<1?Math.round(pct*100)+'%':'✓'}</text></svg>`;
+}
+function renderHome(){
+  const h=new Date().getHours();
+  $('#greet').textContent = h<6?'夜深了':h<12?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+  const d=new Date();
+  $('#greetSub').textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['日','一','二','三','四','五','六'][d.getDay()]}`;
+  $('#streak').textContent=`🔥 连续 ${streakDays} 天`;
+  const r=records[todayKey()]||{};
+  const rings=[
+    {pct:r.words?1:0,l:'单词'},
+    {pct:r.sentence?1:0,l:'句子'},
+    {pct:r.speaking?1:0,l:'口语'},
+    {pct:r.reading?1:0,l:'阅读'},
+  ];
+  $('#rings').innerHTML=rings.map(x=>`<div class="ring">${ringSVG(x.pct)}<div class="lbl">${x.l}</div></div>`).join('');
+  const idx=dayIndex()%SENTENCES.length;
+  $('#homeQuote').textContent=SENTENCES[idx].en;
+  $('#homeQuoteCn').textContent=SENTENCES[idx].cn;
+}
+$('#homePlay').onclick=()=>speak($('#homeQuote').textContent);
+
+/* ============ 单词 ============ */
+let wIdx=0,wTab='card',spIdx=0,spScore=0,spTotal=0;
+function dayIndex(){return Math.floor(Date.now()/86400000);}
+function curWord(){return WORDS[wIdx%WORDS.length];}
+function renderWordCard(){
+  const w=curWord();
+  $('#cwWord').textContent=w.word;
+  $('#cwPh').textContent=w.phonetic;
+  $('#cwPos').textContent=w.pos;
+  $('#cwMean').textContent=w.meaning;
+  $('#cwEx').textContent='"'+w.example+'"';
+  $('#cwExCn').textContent=w.exampleCn;
+  $('#cwIdx').textContent=`${(wIdx%WORDS.length)+1} / ${WORDS.length}`;
+  $('#cwStar').textContent=starred.includes(w.word)?'★':'☆';
+  $('#cwStar').classList.toggle('on',starred.includes(w.word));
+  $('#flipCard').classList.remove('flipped');
+}
+$('#flipCard').onclick=()=>$('#flipCard').classList.toggle('flipped');
+$('#cwPlay').onclick=e=>{e.stopPropagation();const w=curWord();speak(w.word+'. '+w.example);};
+$('#cwPrev').onclick=()=>{wIdx=(wIdx-1+WORDS.length)%WORDS.length;renderWordCard();};
+$('#cwNext').onclick=()=>{wIdx=(wIdx+1)%WORDS.length;renderWordCard();markActivity('words');};
+$('#cwStar').onclick=()=>{
+  const w=curWord().word;
+  if(starred.includes(w))starred=starred.filter(x=>x!==w);
+  else starred.push(w);
+  store.set('starred',starred);
+  renderWordCard();
+  toast(starred.includes(w)?'已加入生词本':'已移出');
+};
+$$('.seg button').forEach(b=>b.onclick=()=>{
+  $$('.seg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');wTab=b.dataset.wtab;
+  $('#wtab-card').style.display=wTab==='card'?'block':'none';
+  $('#wtab-spell').style.display=wTab==='spell'?'block':'none';
+  $('#wtab-starred').style.display=wTab==='starred'?'block':'none';
+  if(wTab==='starred')renderStarred();
+});
+function renderSpell(){
+  const w=WORDS[spIdx%WORDS.length];
+  $('#spPos').textContent=w.pos;
+  $('#spMean').textContent=w.meaning;
+  $('#spInput').value='';$('#spFb').textContent='';$('#spFb').className='spell-fb';
+  $('#spEx').style.display='none';
+}
+$('#spSubmit').onclick=()=>{
+  const w=WORDS[spIdx%WORDS.length];
+  const ans=$('#spInput').value.trim().toLowerCase();
+  spTotal++;
+  if(ans===w.word.toLowerCase()){$('#spFb').textContent='✓ 正确！';$('#spFb').className='spell-fb ok';spScore++;}
+  else{$('#spFb').textContent='✗ 正确答案：'+w.word;$('#spFb').className='spell-fb no';}
+  $('#spEx').textContent=w.example+'  '+w.exampleCn;$('#spEx').style.display='block';
+  $('#spScore').textContent=spScore;$('#spTotal').textContent=spTotal;
+  markActivity('words');
+};
+$('#spHint').onclick=()=>{
+  const w=WORDS[spIdx%WORDS.length];
+  $('#spInput').value=w.word.slice(0,Math.ceil(w.word.length/2))+'_'.repeat(Math.floor(w.word.length/2));
+};
+$('#spNext').onclick=()=>{spIdx++;renderSpell();};
+$('#spInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#spSubmit').click();});
+function renderStarred(){
+  if(starred.length===0){$('#starredList').innerHTML='<div class="empty">还没有生词，去卡片页点星标添加吧</div>';return;}
+  $('#starredList').innerHTML=starred.map(wd=>{
+    const w=WORDS.find(x=>x.word===wd);
+    if(!w)return '';
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border);"><div style="display:flex;justify-content:space-between;align-items:center;"><div><b style="font-size:16px;">${w.word}</b> <span class="muted" style="font-size:13px;">${w.phonetic}</span></div><div><button class="icon-btn sp" data-w="${w.word}" style="font-size:16px;">🔊</button><button class="icon-btn rm" data-w="${w.word}" style="font-size:16px;color:var(--danger);">✕</button></div></div><div style="font-size:13px;margin-top:4px;">${w.meaning}</div></div>`;
+  }).join('');
+  $$('#starredList .sp').forEach(b=>b.onclick=()=>{const w=WORDS.find(x=>x.word===b.dataset.w);speak(w.word+'. '+w.example);});
+  $$('#starredList .rm').forEach(b=>b.onclick=()=>{starred=starred.filter(x=>x!==b.dataset.w);store.set('starred',starred);renderStarred();toast('已移除');});
+}
+
+/* ============ 句子 ============ */
+let senOffset=0;
+function renderSentence(){
+  const idx=(dayIndex()+senOffset)%SENTENCES.length;
+  const s=SENTENCES[idx>=0?idx:idx+SENTENCES.length];
+  $('#senCat').textContent=s.cat;
+  $('#senEn').textContent=s.en;
+  $('#senCn').textContent=s.cn;
+  $('#senGrammar').innerHTML='<b>语法点：</b>'+s.grammar;
+  const d=new Date(Date.now()+senOffset*86400000);
+  $('#senDate').textContent=`${d.getMonth()+1}/${d.getDate()}`;
+  if(senOffset===0)markActivity('sentence');
+}
+$('#senPlay').onclick=()=>speak($('#senEn').textContent);
+$('#senPrev').onclick=()=>{senOffset--;renderSentence();};
+$('#senNext').onclick=()=>{senOffset++;renderSentence();};
+$('#senGoSpeak').onclick=()=>{go('speaking');speakSelIdx=(dayIndex()+senOffset)%SENTENCES.length;renderSpeak();};
+
+/* ============ 口语 ============ */
+let speakSelIdx=0,speakRate=1,recognition=null;
+function renderSpeakSel(){
+  $('#speakSel').innerHTML=SENTENCES.map((s,i)=>`<button class="${i===speakSelIdx?'active':''}" data-i="${i}">${s.cat}</button>`).join('');
+  $$('#speakSel button').forEach(b=>b.onclick=()=>{speakSelIdx=+b.dataset.i;renderSpeak();});
+}
+function renderSpeak(){
+  const s=SENTENCES[speakSelIdx];
+  $('#spkEn').textContent=s.en;
+  $('#spkCn').textContent=s.cn;
+  renderSpeakSel();
+  $('#spkScoreBox').style.display='none';
+}
+$$('.rate-sel button').forEach(b=>b.onclick=()=>{
+  $$('.rate-sel button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');speakRate=+b.dataset.rate;
+});
+$('#spkPlay').onclick=()=>speak($('#spkEn').textContent,speakRate);
+$('#spkRec').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('#spkRecogNote').style.display='block';$('#spkRecogNote').textContent='⚠ 当前浏览器不支持语音识别，请用 Chrome/Edge 体验跟读打分。可继续使用朗读和听写功能。';return;}
+  if(recognition){recognition.stop();recognition=null;$('#spkRecTxt').textContent='🎤 开始跟读';return;}
+  // 先朗读
+  speak($('#spkEn').textContent,speakRate);
+  setTimeout(()=>startRec(SR),Math.max(2000,$('#spkEn').textContent.length*90*speakRate));
+};
+function startRec(SR){
+  recognition=new SR();recognition.lang=settings.voice;recognition.interimResults=false;recognition.maxAlternatives=1;
+  $('#spkRecTxt').innerHTML='<span class="rec-dot"></span>正在听...';
+  $('#spkScoreBox').style.display='none';
+  recognition.onresult=e=>{
+    const heard=e.results[0][0].transcript;
+    const target=SENTENCES[speakSelIdx].en.replace(/[^a-zA-Z\s]/g,'').toLowerCase();
+    const score=similarity(heard.replace(/[^a-zA-Z\s]/g,'').toLowerCase(),target);
+    $('#spkScoreBox').style.display='block';
+    const num=Math.round(score*100);
+    const sn=$('#spkScoreNum');
+    sn.textContent=num+'%';
+    sn.className='score-num '+(num>=80?'high':num>=60?'mid':'low');
+    $('#spkScoreTxt').textContent=num>=80?'太棒了！':num>=60?'不错，继续练习':'再多读几次试试';
+    $('#spkHeard').textContent='你说：'+heard;
+    markActivity('speaking');
+  };
+  recognition.onerror=e=>{toast('识别失败：'+e.error);};
+  recognition.onend=()=>{$('#spkRecTxt').textContent='🎤 开始跟读';recognition=null;};
+  recognition.start();
+}
+function similarity(a,b){
+  if(!a&&!b)return 1;if(!a||!b)return 0;
+  const dist=levenshtein(a,b);
+  return 1-dist/Math.max(a.length,b.length);
+}
+function levenshtein(a,b){
+  const m=a.length,n=b.length,d=[];
+  for(let i=0;i<=m;i++){d[i]=[i];}
+  for(let j=0;j<=n;j++){d[0][j]=j;}
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=a[i-1]===b[j-1]?d[i-1][j-1]:Math.min(d[i-1][j],d[i][j-1],d[i-1][j-1])+1;
+  return d[m][n];
+}
+$('#dictPlay').onclick=()=>speak(SENTENCES[speakSelIdx].en,speakRate);
+$('#dictCheck').onclick=()=>{
+  const ans=$('#dictInput').value.trim().toLowerCase();
+  const target=SENTENCES[speakSelIdx].en.toLowerCase();
+  const score=similarity(ans,target.replace(/[^a-z\s]/g,''));
+  const fb=$('#dictFb');
+  if(score>=0.9){fb.textContent='✓ 几乎完全正确！';fb.className='spell-fb ok';}
+  else{fb.textContent='✗ 正确率 '+Math.round(score*100)+'%，原文见下方';fb.className='spell-fb no';}
+  markActivity('speaking');
+};
+$('#dictShow').onclick=()=>{$('#dictFb').textContent='原文：'+SENTENCES[speakSelIdx].en;$('#dictFb').className='spell-fb';};
+
+/* ============ 阅读 ============ */
+let readIdx=0,readCnShow=false;
+function renderReadTabs(){
+  $('#readTabs').innerHTML=READINGS.map((r,i)=>`<button class="${i===readIdx?'active':''}" data-i="${i}">${r.title}</button>`).join('');
+  $$('#readTabs button').forEach(b=>b.onclick=()=>{readIdx=+b.dataset.i;readCnShow=false;renderReading();});
+}
+function renderReading(){
+  const r=READINGS[readIdx];
+  $('#readTitle').textContent=r.title;
+  const paras=r.en.split('\n\n');
+  $('#readBody').innerHTML=paras.map(p=>`<div class="read-p">${p.replace(/\n/g,'<br>')}</div>`).join('');
+  const cparas=r.cn.split('\n\n');
+  $('#readCn').innerHTML=cparas.map(p=>`<div class="read-cn">${p.replace(/\n/g,'<br>')}</div>`).join('');
+  $('#readCn').style.display=readCnShow?'block':'none';
+  $('#readToggleCn').textContent=readCnShow?'隐藏中文':'显示中文';
+  $('#readQuiz').innerHTML=r.quiz.map((q,i)=>`
+    <div class="quiz-q">${i+1}. ${q.q}</div>
+    ${q.opts.map((o,j)=>`<button class="quiz-opt" data-q="${i}" data-o="${j}">${o}</button>`).join('')}
+  `).join('');
+  $$('#readQuiz .quiz-opt').forEach(b=>b.onclick=()=>{
+    const qi=+b.dataset.q,oi=+b.dataset.o;
+    const q=r.quiz[qi];
+    $$('#readQuiz .quiz-opt[data-q="'+qi+'"]').forEach(x=>{
+      const oj=+x.dataset.o;
+      x.classList.toggle('correct',oj===q.a);
+      x.classList.toggle('wrong',oj===oi&&oi!==q.a);
+      x.disabled=true;
+    });
+    if(oi===q.a)toast('✓ 正确');else toast('✗ 正确答案已标出');
+    markActivity('reading');
+  });
+  renderReadTabs();
+}
+$('#readPlay').onclick=()=>speak(READINGS[readIdx].en.replace(/\n/g,' '));
+$('#readToggleCn').onclick=()=>{readCnShow=!readCnShow;renderReading();};
+
+/* ============ 设置 ============ */
+$('#setBtn').onclick=()=>{
+  $('#setVoice').value=settings.voice;
+  $('#setDark').checked=settings.dark;
+  $('#setModal').classList.add('show');
+};
+$('#setClose').onclick=()=>$('#setModal').classList.remove('show');
+$('#setModal').onclick=e=>{if(e.target===$('#setModal'))$('#setModal').classList.remove('show');};
+$('#setVoice').onchange=e=>{settings.voice=e.target.value;store.set('settings',settings);};
+$('#setDark').onchange=e=>{settings.dark=e.target.checked;store.set('settings',settings);applyDark();};
+$('#setClear').onclick=()=>{
+  if(confirm('确定清空所有学习记录和生词本？')){
+    ['starred','records','streak','lastStudy'].forEach(k=>localStorage.removeItem('ew_'+k));
+    starred=[];records={};streakDays=0;lastStudyDate='';
+    renderHome();renderWordCard();renderStarred();
+    toast('已清空');
+  }
+};
+function applyDark(){
+  if(settings.dark)document.documentElement.setAttribute('data-dark','');
+  else document.documentElement.removeAttribute('data-dark');
+  // 通过内联 style 覆盖
+  if(settings.dark){
+    document.documentElement.style.setProperty('--bg','#0f1115');
+    document.documentElement.style.setProperty('--card','#1a1d24');
+    document.documentElement.style.setProperty('--text','#e5e7eb');
+    document.documentElement.style.setProperty('--text-sub','#9ca3af');
+    document.documentElement.style.setProperty('--border','#2d3139');
+    document.documentElement.style.setProperty('--primary-light','#1e2638');
+  }
+}
+
+/* ============ 初始化 ============ */
+function init(){
+  applyDark();
+  renderHome();
+  renderWordCard();
+  renderSpell();
+  renderSentence();
+  renderSpeak();
+  renderReading();
+  // register SW
+  if('serviceWorker'in navigator){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+}
+init();
+</script>
+</body>
+</html>
